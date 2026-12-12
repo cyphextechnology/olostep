@@ -2,7 +2,14 @@ import { Radar as Scope } from "lucide-react";
 import { Radar } from "../radar";
 import LoginForm from "./login-form";
 import "./login.css";
-export default function LoginScreen({ signup = false }: { signup?: boolean }) {
+import { connection } from "next/server";
+import { demoAvailable } from "../../lib/demo";
+export default async function LoginScreen({
+  signup = false,
+}: {
+  signup?: boolean;
+}) {
+  if (!signup) await connection();
   return (
     <div className="shell loginShell">
       <section className="loginCard">
@@ -27,7 +34,7 @@ export default function LoginScreen({ signup = false }: { signup?: boolean }) {
               ? "Start a private workspace for your leads and proposals."
               : "Sign in to your Scout workspace."}
           </p>
-          <LoginForm signup={signup} />
+          <LoginForm signup={signup} allowDemo={!signup && demoAvailable()} />
           <p className="mt-5 text-center text-sm">
             {signup ? "Already have an account? " : "New to Scout? "}
             <a

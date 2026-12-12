@@ -48,9 +48,27 @@ export async function setOwnerPassword(password: string) {
     },
   });
 }
+import { demoUsername, demoPassword, demoEnd, demoAvailable } from "./demo";
+
 export async function login(username: string, password: string) {
   const now = new Date();
   const where = { username: username.toLowerCase() };
+  if (where.username === demoUsername) {
+    if (!demoAvailable())
+      return { error: "Demo access has ended. Sign up for a private account." };
+    if (password !== demoPassword)
+      return { error: "Incorrect username or password." };
+    const token = randomBytes(32).toString("hex");
+    const expiresAt = new Date(Math.min(Date.now() + lifetime * 1000, demoEnd));
+    // Keep each visitor's leads private even though the login is public.
+    await db.owner.create({
+      data: {
+        username: "demo." + randomBytes(12).toString("hex"),
+        sessions: { create: { digest: digest(token), expiresAt } },
+      },
+    });
+    return { token, expiresAt };
+  }
   const owner = await db.owner.findUnique({ where });
   if (!owner?.passwordHash) return { error: "Incorrect username or password." };
   await db.owner.updateMany({

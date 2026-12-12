@@ -1,9 +1,18 @@
 "use client";
 import { useActionState, useState } from "react";
-import { ArrowRight, Eye, EyeOff } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, Radar } from "lucide-react";
+import { demoUsername, demoPassword } from "../../lib/demo";
 import { signIn, signUp } from "../actions";
 import { Button } from "../ui/button";
-export default function LoginForm({ signup }: { signup: boolean }) {
+export default function LoginForm({
+  signup,
+  allowDemo,
+}: {
+  signup: boolean;
+  allowDemo: boolean;
+}) {
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
   const [error, action, pending] = useActionState(signup ? signUp : signIn, "");
   const [visible, show] = useState(false);
   return (
@@ -13,6 +22,8 @@ export default function LoginForm({ signup }: { signup: boolean }) {
         <input
           autoComplete="username"
           name="username"
+          value={username}
+          onChange={(event) => setUsername(event.target.value)}
           required
           maxLength={64}
           placeholder={signup ? "Choose a username" : "Username"}
@@ -24,6 +35,8 @@ export default function LoginForm({ signup }: { signup: boolean }) {
           <input
             id="password"
             name="password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
             type={visible ? "text" : "password"}
             minLength={signup ? 12 : 1}
             autoComplete={signup ? "new-password" : "current-password"}
@@ -70,6 +83,26 @@ export default function LoginForm({ signup }: { signup: boolean }) {
             : "Sign in"}
         <ArrowRight />
       </Button>
+      {allowDemo && (
+        <div className="grid gap-2 text-center">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={pending}
+            onClick={() => {
+              show(false);
+              setUsername(demoUsername);
+              setPassword(demoPassword);
+            }}
+          >
+            <Radar /> Use demo account
+          </Button>
+          <small>
+            Each sign-in opens a fresh workspace. Available through December 31,
+            2026 (Pakistan time).
+          </small>
+        </div>
+      )}
     </form>
   );
 }

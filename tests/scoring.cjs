@@ -183,3 +183,26 @@ test("combined research respects totals and separates business types per city", 
   );
   assert.equal(researchSections({ ...input, focus: "new" }).length, 2);
 });
+
+test("demo sessions are isolated and expire at midnight in Pakistan", async (t) => {
+  const { login } = require("../.worker/lib/auth");
+  const database = require("../.worker/lib/db");
+  const { demoUsername, demoPassword } = require("../.worker/lib/demo");
+  const end = Date.parse("2026-12-31T19:00:00Z");
+  let now = end - 1000;
+  t.mock.method(Date, "now", () => now);
+  const owners = [];
+  const original = database.db;
+  t.after(() => {
+    database.db = original;
+  });
+  database.db = { owner: { create: async ({ data }) => owners.push(data) } };
+  assert.ok((await login(demoUsername, "wrong")).error);
+  await login(demoUsername, demoPassword);
+  await login(demoUsername, demoPassword);
+  assert.notEqual(owners[0].username, owners[1].username);
+  assert.equal(owners[0].sessions.create.expiresAt.getTime(), end);
+  now = end;
+  assert.ok((await login(demoUsername, demoPassword)).error);
+  assert.equal(owners.length, 2);
+});

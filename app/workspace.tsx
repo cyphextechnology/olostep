@@ -515,7 +515,9 @@ export default function Home({ username }: { username: string }) {
         <div className="account">
           <span>{username.slice(0, 2).toUpperCase()}</span>
           <div>
-            <strong className="block truncate max-w-32">{username}</strong>
+            <strong className="block truncate max-w-32">
+              {username.startsWith("demo.") ? "Demo account" : username}
+            </strong>
             <small>Private workspace</small>
           </div>
         </div>

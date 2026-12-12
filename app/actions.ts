@@ -30,7 +30,9 @@ export async function signIn(_state: string, form: FormData) {
       httpOnly: true,
       secure,
       sameSite: "lax",
-      maxAge: lifetime,
+      ...("expiresAt" in result
+        ? { expires: result.expiresAt }
+        : { maxAge: lifetime }),
       path: "/",
     });
   } catch (e) {
