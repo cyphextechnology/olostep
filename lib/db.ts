@@ -12,6 +12,12 @@ function connect() {
     endpoint.searchParams.set("connect_timeout", "20");
   return new PrismaClient({ datasourceUrl: endpoint.href });
 }
+// A dev server can retain the pre-login Prisma instance across hot reloads.
+const cached = root.scoutClient;
+if (cached && (!cached.owner || !cached.session || !cached.invitation)) {
+  delete root.scoutClient;
+  void cached.$disconnect().catch(() => {});
+}
 export const db = (root.scoutClient ??= connect());
 export function databaseMessage(error: unknown) {
   const details = error instanceof Error ? error.message : "";

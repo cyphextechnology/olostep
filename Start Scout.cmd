@@ -22,7 +22,12 @@ if errorlevel 1 goto failed
 goto launch
 
 :owner
-call npm.cmd run auth:setup
+node --env-file=.env -e "process.exit(process.env.SCOUT_PASSWORD ? 0 : 1)"
+if errorlevel 1 (
+  call npm.cmd run auth:setup
+) else (
+  call npm.cmd run auth:init
+)
 if errorlevel 1 goto failed
 
 :launch

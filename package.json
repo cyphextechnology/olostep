@@ -2,6 +2,7 @@
   "name": "cyphex-scout",
   "private": true,
   "scripts": {
+    "auth:init": "prisma migrate deploy && tsc -p tsconfig.worker.json && node --env-file-if-exists=.env scripts/setup-owner.cjs --initialize",
     "auth:setup":"prisma migrate deploy && tsc -p tsconfig.worker.json && node --env-file-if-exists=.env scripts/setup-owner.cjs",
     "db:check": "node --env-file=.env scripts/check-db.cjs",
     "dev": "next dev --webpack -H 127.0.0.1",

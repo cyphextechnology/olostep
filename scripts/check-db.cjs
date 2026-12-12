@@ -17,7 +17,8 @@ async function check(key) {
     stage = "Job and Lead schema";
     await client.job.findFirst();
     await client.lead.findFirst();
-    stage = "Owner and Session schema";
+    stage = "Owner, Session and Invitation schema";
+    await client.invitation.findFirst({ select: { expiresAt: true } });
     const owner = await client.owner.findUnique({
       where: { username: "scout" },
       select: { username: true },

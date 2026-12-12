@@ -1,14 +1,29 @@
 const readline = require("node:readline/promises");
 const { Writable } = require("node:stream");
-const { setOwnerPassword } = require("../.worker/lib/auth");
+const { setOwnerPassword, initializeOwner } = require("../.worker/lib/auth");
 const { db } = require("../.worker/lib/db");
 async function setup() {
-  if (!process.stdin.isTTY)
-    throw Error("Run setup in an interactive terminal.");
   const exists = await db.owner.findUnique({
     where: { username: "scout" },
     select: { username: true },
   });
+  if (process.argv.includes("--initialize")) {
+    if (exists) {
+      console.log("Owner already exists. Existing credentials unchanged.");
+      return;
+    }
+    if (!process.env.SCOUT_PASSWORD)
+      throw Error(
+        "Set SCOUT_PASSWORD locally for first-time initialization or use npm run auth:setup.",
+      );
+    await initializeOwner(process.env.SCOUT_PASSWORD);
+    console.log(
+      "Owner created. Sign in as scout. Remove SCOUT_PASSWORD from your local environment.",
+    );
+    return;
+  }
+  if (!process.stdin.isTTY)
+    throw Error("Run setup in an interactive terminal.");
   const rl = readline.createInterface({
     input: process.stdin,
     output: new Writable({

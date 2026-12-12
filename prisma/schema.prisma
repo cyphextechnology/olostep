@@ -47,3 +47,8 @@ model Session {
   expiresAt DateTime
   @@index([expiresAt])
 }
+
+model Invitation {
+  digest String @id
+  expiresAt DateTime
+}

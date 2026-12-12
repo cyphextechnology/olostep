@@ -1,4 +1,5 @@
 "use client";
+import InviteMember from "./invite-member";
 import { signOut } from "./actions";
 import { useState, useEffect, useCallback, useRef } from "react";
 import {
@@ -1306,6 +1307,7 @@ export default function Home() {
                     provider keys, then run the commands in the README. Keep the
                     worker running alongside the web app.
                   </p>
+                  <InviteMember />
                   <code>
                     npx prisma migrate deploy
                     <br />

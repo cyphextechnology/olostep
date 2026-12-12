@@ -24,11 +24,17 @@ npm.cmd run auth:setup
 npm.cmd run dev
 ```
 
+### First sign-in and invitations
+
+Run `npm run auth:init` once from a trusted terminal with the direct Neon DATABASE_URL and initial SCOUT_PASSWORD in your local .env. This applies migrations and creates scout only if absent. Remove SCOUT_PASSWORD after initialization. Choose a long unique password before sharing this workspace online. Alternatively use the interactive setup below.
+
+Sign in as scout and open Setup guide ? Create invitation. Send the code privately to a trusted teammate. Each code works once at /signup for 24 hours. Members share all leads and research credits. Only scout can generate invitations.
+
 ### Owner sign-in
 
-Run `npm run auth:setup` in a private terminal after installation, using the direct Neon DATABASE_URL for the same database as your deployment. This applies pending migrations and prompts for a new password twice without echoing it. Sign in at /login with username **scout**. There is one owner for this shared workspace. There is no public registration. Running setup again replaces the password and revokes all existing sessions. Never put this command in a build script.
+Run `npm run auth:setup` in a private terminal after installation, using the direct Neon DATABASE_URL for the same database as your deployment. This applies pending migrations and prompts for a new password twice without echoing it. Sign in at /login with username **scout**. There is one owner for this shared workspace. Members can register by invitation. Running setup again replaces the password and revokes all existing sessions. Never put this command in a build script.
 
-Use HTTPS in production. On Vercel, set DATABASE_URL and provider keys, deploy the new code and remove the obsolete SCOUT_PASSWORD variable. The previous Basic Auth password is ignored. Sessions expire after 12 hours or on sign-out. Eight attempts in a 15-minute window temporarily block sign-in.
+Use HTTPS in production. On Vercel, set DATABASE_URL and provider keys, deploy the new code and remove the obsolete SCOUT_PASSWORD variable. Sign-in reads the database only. Sessions expire after 12 hours or on sign-out. Eight attempts in a 15-minute window temporarily block sign-in.
 
 The web app processes queued research after responding to the browser. It also checks for stalled work while the workspace is open. For unattended recovery across restarts, run the standalone worker in a second terminal at the same path.
 
