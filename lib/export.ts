@@ -69,7 +69,7 @@ export function csv(leads: Lead[]) {
       .map((row) =>
         row
           .map((value) => {
-            const v = String(value);
+            const v = String(value ?? "");
             return (
               '"' +
               (/^\s*[=+@-]|^[\t\r\n]/.test(v) ? "'" : "") +
@@ -142,7 +142,7 @@ export function excel(leads: Lead[]) {
                   (typeof v === "number"
                     ? 't="n"><v>' + v + "</v>"
                     : 't="inlineStr"><is><t xml:space="preserve">' +
-                      xml(v) +
+                      xml(String(v ?? "")) +
                       "</t></is>") +
                   "</c>"
                 );

@@ -98,8 +98,9 @@ export default function LoginForm({
             <Radar /> Use demo account
           </Button>
           <small>
-            Each sign-in opens a fresh workspace. Available through December 31,
-            2026 (Pakistan time).
+            View and download leads, contacts and proposals from all accounts.
+            Each sign-in starts a new research session. Available through
+            December 31, 2026 (Pakistan time).
           </small>
         </div>
       )}

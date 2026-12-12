@@ -111,6 +111,7 @@ export default function Home({ username }: { username: string }) {
   const [view, setView] = useState(0),
     [dark, theme] = useState(false),
     [mobile, toggle] = useState(false),
+    [otherLeads, setOtherLeads] = useState<Lead[]>([]),
     [jobs, update] = useState<Job[]>([]),
     [mapsKey, setMapsKey] = useState(""),
     [setup, settings] = useState<string[]>([]),
@@ -143,6 +144,7 @@ export default function Home({ username }: { username: string }) {
         return;
       }
       update(data.jobs);
+      setOtherLeads(data.otherLeads ?? []);
       setMapsKey(data.mapsKey || "");
       settings(data.setup);
       fail("");
@@ -194,9 +196,11 @@ export default function Home({ username }: { username: string }) {
       };
     }
   }, [jobs, refresh, error]);
-  const leads = jobs.flatMap((j) => j.leads),
+  const isDemo = username.startsWith("demo.");
+  const leads = jobs.flatMap((j) => j.leads).concat(otherLeads),
     lead = leads.find((l) => l.id === leadId),
     job = jobs.find((j) => j.id === jobId);
+  const shared = !!lead && otherLeads.includes(lead);
   const qualified = leads.filter((l) => l.score >= 65);
   function go(i: number) {
     setView(i);
@@ -389,6 +393,7 @@ export default function Home({ username }: { username: string }) {
         <h2>Business proposal</h2>
         <div className="flex gap-2">
           <select
+            disabled={shared}
             aria-label="Language"
             value={language}
             onChange={(e) => lang(e.target.value)}
@@ -397,7 +402,7 @@ export default function Home({ username }: { username: string }) {
             <option>Urdu</option>
           </select>
           <B
-            disabled={busy || lead.report.confidence === "Low"}
+            disabled={shared || busy || lead.report.confidence === "Low"}
             onClick={() =>
               act({ action: "draft", id: lead.id, language }, (v) =>
                 write(v.proposal),
@@ -423,7 +428,7 @@ export default function Home({ username }: { username: string }) {
       />
       <div className="flex flex-wrap gap-2">
         <B
-          disabled={busy || !draft.trim()}
+          disabled={shared || busy || !draft.trim()}
           onClick={() =>
             act({ action: "save", id: lead.id, proposal: draft }, () =>
               notify("Proposal saved"),
@@ -518,7 +523,7 @@ export default function Home({ username }: { username: string }) {
             <strong className="block truncate max-w-32">
               {username.startsWith("demo.") ? "Demo account" : username}
             </strong>
-            <small>Private workspace</small>
+            <small>{isDemo ? "Demo workspace" : "My workspace"}</small>
           </div>
         </div>
       </aside>
@@ -589,6 +594,17 @@ export default function Home({ username }: { username: string }) {
                       </B>
                     </div>
                   </div>
+                  {isDemo && (
+                    <section className="card stack">
+                      <div className="row">
+                        <h2>All accounts</h2>
+                        <B variant="outline" onClick={() => go(2)}>
+                          Explore all leads <ArrowRight />
+                        </B>
+                      </div>
+                      <Exports leads={leads} />
+                    </section>
+                  )}
                   <div className="metrics">
                     {[UsersRound, BadgeCheck, ChartNoAxesColumn, Layers].map(
                       (Icon, i) => (
@@ -600,7 +616,7 @@ export default function Home({ username }: { username: string }) {
                                   "Total leads",
                                   "Qualified leads",
                                   "Avg. opportunity score",
-                                  "Research jobs",
+                                  isDemo ? "Session jobs" : "Research jobs",
                                 ][i]
                               }
                             </span>
@@ -1117,6 +1133,7 @@ export default function Home({ username }: { username: string }) {
                       </B>
                     </div>
                   )}
+                  {isDemo && !job && <h2>Saved leads from all accounts</h2>}
                   <Preview leads={filtered} apiKey={mapsKey} open={open} />
                   <section className="card">
                     <Exports leads={filtered} />
@@ -1190,7 +1207,13 @@ export default function Home({ username }: { username: string }) {
                   <section className="card stack">
                     <div className="row">
                       <h2>{lead.name}</h2>
+                      {shared && (
+                        <small>
+                          Saved by another account. View and download only.
+                        </small>
+                      )}
                       <select
+                        disabled={shared}
                         aria-label="Pipeline stage"
                         value={lead.phase}
                         onChange={(e) =>
@@ -1253,7 +1276,7 @@ export default function Home({ username }: { username: string }) {
                   <Intelligence
                     key={lead.id}
                     lead={lead}
-                    busy={busy}
+                    busy={busy || shared}
                     act={act}
                   />
                   <div className="split">

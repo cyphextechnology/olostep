@@ -62,7 +62,18 @@ export async function GET() {
           lead.name = candidateName(lead.name) || lead.name;
       }
     return Response.json(
-      { jobs, setup, mapsKey, username: ownerUsername },
+      {
+        jobs,
+        setup,
+        mapsKey,
+        username: ownerUsername,
+        otherLeads: ownerUsername.startsWith("demo.")
+          ? await db.lead.findMany({
+              where: { job: { ownerUsername: { not: ownerUsername } } },
+              orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+            })
+          : undefined,
+      },
       { headers: { "Cache-Control": "private, no-store" } },
     );
   } catch (cause) {
