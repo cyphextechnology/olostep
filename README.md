@@ -18,12 +18,17 @@ Edit the root .env before starting either process. Use the same settings on both
 | DATABASE_URL | PostgreSQL connection string. Neon works with a direct connection string including sslmode=require. Use a direct connection for migrations. |
 | OLOSTEP_API_KEY | Server-side Olostep API key. A connected MCP session does not populate this variable. |
 | OPENROUTER_API_KEY | Server-side [OpenRouter key](https://openrouter.ai/keys). Planning, analysis and proposal generation use [openrouter/free](https://openrouter.ai/docs/guides/routing/routers/free-models-router) exclusively. Legacy model and Neon AI credentials are ignored. Olostep and Google Maps usage remain separate. |
-| SCOUT_PASSWORD | Set a strong random password before any shared access. Basic auth username is scout. |
 
 ```powershell
-npx.cmd prisma migrate deploy
+npm.cmd run auth:setup
 npm.cmd run dev
 ```
+
+### Owner sign-in
+
+Run `npm run auth:setup` in a private terminal after installation, using the direct Neon DATABASE_URL for the same database as your deployment. This applies pending migrations and prompts for a new password twice without echoing it. Sign in at /login with username **scout**. There is one owner for this shared workspace. There is no public registration. Running setup again replaces the password and revokes all existing sessions. Never put this command in a build script.
+
+Use HTTPS in production. On Vercel, set DATABASE_URL and provider keys, deploy the new code and remove the obsolete SCOUT_PASSWORD variable. The previous Basic Auth password is ignored. Sessions expire after 12 hours or on sign-out. Eight attempts in a 15-minute window temporarily block sign-in.
 
 The web app processes queued research after responding to the browser. It also checks for stalled work while the workspace is open. For unattended recovery across restarts, run the standalone worker in a second terminal at the same path.
 

@@ -17,18 +17,39 @@ async function check(key) {
     stage = "Job and Lead schema";
     await client.job.findFirst();
     await client.lead.findFirst();
-    console.log(key, "Job and Lead tables readable");
+    stage = "Owner and Session schema";
+    const owner = await client.owner.findUnique({
+      where: { username: "scout" },
+      select: { username: true },
+    });
+    await client.session.findFirst({ select: { expiresAt: true } });
+    console.log(key, "Job, Lead, Owner and Session tables readable");
+    if (!owner && key === "DATABASE_URL") {
+      console.log("Create the Scout owner with npm run auth:setup.");
+      process.exitCode = 3;
+    }
   } catch (error) {
-    const code = error.code || error.errorCode ||
-      (/reach database server/i.test(error.message) ? "unreachable" : error.name);
+    const code =
+      error.code ||
+      error.errorCode ||
+      (/reach database server/i.test(error.message)
+        ? "unreachable"
+        : error.name);
     process.exitCode = code === "P2021" && key === "DATABASE_URL" ? 2 : 1;
     console.error(key, stage, "failed", code);
     if (stage !== "SELECT 1") return;
     await new Promise((done) => {
-      const socket = net.connect({ host: url.hostname, port: Number(url.port || 5432), autoSelectFamily: false });
+      const socket = net.connect({
+        host: url.hostname,
+        port: Number(url.port || 5432),
+        autoSelectFamily: false,
+      });
       socket.setTimeout(8000);
       socket.once("connect", () => {
-        console.log(key, "TCP connected. Check TLS, credentials and database name.");
+        console.log(
+          key,
+          "TCP connected. Check TLS, credentials and database name.",
+        );
         socket.destroy();
       });
       socket.once("timeout", () => {
@@ -43,10 +64,15 @@ async function check(key) {
   }
 }
 
-const keys = process.argv.includes("--app-only") ? ["DATABASE_URL"] : ["DATABASE_URL", "DATABASE_URL_POOLED"];
+const keys = process.argv.includes("--app-only")
+  ? ["DATABASE_URL"]
+  : ["DATABASE_URL", "DATABASE_URL_POOLED"];
 for (const key of keys) {
   check(key).catch(() => {
-    console.error(key, "Could not initialize check. Verify the URL and Prisma client.");
+    console.error(
+      key,
+      "Could not initialize check. Verify the URL and Prisma client.",
+    );
     process.exitCode = 1;
   });
 }

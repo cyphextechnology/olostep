@@ -1,3 +1,4 @@
+import { hasSession } from "../../session";
 import { summary, locationError } from "../../../lib/locations";
 import { databaseMessage, db, missing } from "../../../lib/db";
 import {
@@ -35,7 +36,16 @@ function schedule() {
 }
 const error = (message: string, status = 400) =>
   Response.json({ error: message }, { status });
+async function guard() {
+  try {
+    return (await hasSession()) ? null : error("Sign in to Scout.", 401);
+  } catch {
+    return error("Sign-in database unavailable.", 503);
+  }
+}
 export async function GET() {
+  const denied = await guard();
+  if (denied) return denied;
   const setup = missing();
   const mapsKey = process.env.GOOGLE_MAPS_BROWSER_KEY || "";
   if (setup.includes("DATABASE_URL"))
@@ -87,6 +97,8 @@ const action = z.discriminatedUnion("action", [
   }),
 ]);
 export async function POST(req: Request) {
+  const denied = await guard();
+  if (denied) return denied;
   if (
     req.headers.get("sec-fetch-site") === "cross-site" ||
     !req.headers.get("content-type")?.startsWith("application/json")

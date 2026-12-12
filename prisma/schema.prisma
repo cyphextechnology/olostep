@@ -31,3 +31,19 @@ model Lead {
  createdAt DateTime @default(now())
  @@unique([jobId,domain])
 }
+
+model Owner {
+  username String @id
+  passwordHash String
+  attempts Int @default(0)
+  windowStart DateTime @default(now())
+  sessions Session[]
+}
+
+model Session {
+  digest String @id
+  username String
+  owner Owner @relation(fields:[username],references:[username],onDelete:Cascade)
+  expiresAt DateTime
+  @@index([expiresAt])
+}

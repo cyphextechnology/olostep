@@ -5,6 +5,7 @@ node scripts\scout.cjs status >nul
 if not errorlevel 1 goto open
 echo Checking the Scout database...
 node --env-file=.env scripts/check-db.cjs --app-only
+if "%errorlevel%"=="3" goto owner
 if "%errorlevel%"=="2" goto schema
 if errorlevel 1 goto failed
 goto launch
@@ -16,6 +17,12 @@ if errorlevel 2 exit /b 1
 call node_modules\.bin\prisma.cmd migrate deploy
 if errorlevel 1 goto failed
 node --env-file=.env scripts/check-db.cjs --app-only
+if "%errorlevel%"=="3" goto owner
+if errorlevel 1 goto failed
+goto launch
+
+:owner
+call npm.cmd run auth:setup
 if errorlevel 1 goto failed
 
 :launch

@@ -2,12 +2,13 @@
   "name": "cyphex-scout",
   "private": true,
   "scripts": {
+    "auth:setup":"prisma migrate deploy && tsc -p tsconfig.worker.json && node --env-file-if-exists=.env scripts/setup-owner.cjs",
     "db:check": "node --env-file=.env scripts/check-db.cjs",
     "dev": "next dev --webpack -H 127.0.0.1",
     "build": "node scripts/generate.cjs && next build --webpack",
     "start": "next start -H 127.0.0.1",
     "worker": "tsc -p tsconfig.worker.json && node --env-file=.env .worker/worker.js",
-    "lint": "eslint app lib worker.ts proxy.ts",
+    "lint": "eslint app lib worker.ts",
     "typecheck": "tsc --noEmit",
     "postinstall": "node scripts/generate.cjs",
     "test": "tsc -p tsconfig.worker.json && node --test tests/scoring.cjs tests/exports.cjs tests/olostep.cjs tests/prospects.cjs"
