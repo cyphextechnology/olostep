@@ -3,8 +3,8 @@ const { Writable } = require("node:stream");
 const { setOwnerPassword, initializeOwner } = require("../.worker/lib/auth");
 const { db } = require("../.worker/lib/db");
 async function setup() {
-  const exists = await db.owner.findUnique({
-    where: { username: "scout" },
+  const exists = await db.owner.findFirst({
+    where: { username: "scout", passwordHash: { not: null } },
     select: { username: true },
   });
   if (process.argv.includes("--initialize")) {

@@ -15,7 +15,7 @@ export default function LoginForm({ signup }: { signup: boolean }) {
           name="username"
           required
           maxLength={64}
-          placeholder={signup ? "Choose a username" : "scout"}
+          placeholder={signup ? "Choose a username" : "Username"}
         />
       </label>
       <div>
@@ -44,22 +44,16 @@ export default function LoginForm({ signup }: { signup: boolean }) {
         </div>
       </div>
       {signup && (
-        <>
-          <label>
-            Confirm password
-            <input
-              type="password"
-              name="confirm"
-              autoComplete="new-password"
-              required
-              maxLength={128}
-            />
-          </label>
-          <label>
-            Invitation code
-            <input name="invite" autoComplete="off" required maxLength={48} />
-          </label>
-        </>
+        <label>
+          Confirm password
+          <input
+            type="password"
+            name="confirm"
+            autoComplete="new-password"
+            required
+            maxLength={128}
+          />
+        </label>
       )}
       {error && (
         <div role="alert" className="alert">

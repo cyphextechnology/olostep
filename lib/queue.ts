@@ -78,7 +78,10 @@ async function run(job: Job) {
         for (const n of numbers(lead.report as Report)) phones.add(n);
       // Also exclude businesses Scout has already researched on an owned site.
       const known = await db.lead.findMany({
-        where: { NOT: { domain: { startsWith: "listing-" } } },
+        where: {
+          job: { ownerUsername: job.ownerUsername },
+          NOT: { domain: { startsWith: "listing-" } },
+        },
         select: { name: true, report: true },
       });
       const normalize = (s: string) =>
@@ -388,9 +391,10 @@ async function run(job: Job) {
     clearInterval(timer);
   }
 }
-export async function processNext() {
+export async function processNext(ownerUsername?: string) {
   const candidate = await db.job.findFirst({
     where: {
+      ownerUsername,
       OR: [
         { status: "Queued" },
         {
@@ -405,6 +409,7 @@ export async function processNext() {
     const rows = await db.job.updateManyAndReturn({
       where: {
         id: candidate.id,
+        ownerUsername: candidate.ownerUsername,
         status: candidate.status,
         updatedAt: candidate.updatedAt,
       },

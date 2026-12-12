@@ -1,6 +1,6 @@
 # Cyphex Scout
 
-Scout is a single-workspace business research app for agencies. A persistent Node worker discovers public websites, verifies quotations, ranks opportunities and drafts proposals for human review. It never sends outreach. A fresh workspace contains no leads.
+Scout is a multi-user business research app for agencies. A persistent Node worker discovers public websites, verifies quotations, ranks opportunities and drafts proposals for human review. It never sends outreach. A fresh workspace contains no leads.
 
 ## Run locally
 
@@ -24,15 +24,15 @@ npm.cmd run auth:setup
 npm.cmd run dev
 ```
 
-### First sign-in and invitations
+### Private workspaces
 
 Run `npm run auth:init` once from a trusted terminal with the direct Neon DATABASE_URL and initial SCOUT_PASSWORD in your local .env. This applies migrations and creates scout only if absent. Remove SCOUT_PASSWORD after initialization. Choose a long unique password before sharing this workspace online. Alternatively use the interactive setup below.
 
-Sign in as scout and open Setup guide ? Create invitation. Send the code privately to a trusted teammate. Each code works once at /signup for 24 hours. Members share all leads and research credits. Only scout can generate invitations.
+Anyone can create an account at /signup. Each user sees only their own research, leads, exports and proposals. Jobs created before ownership tracking are assigned to the reserved scout account because their original creators were not recorded. Existing invitation codes expire during migration. Stop old workers and retire old web deployments before switching to the new schema. Run npx prisma migrate deploy against the direct Neon URL, then deploy the updated app and worker.
 
 ### Owner sign-in
 
-Run `npm run auth:setup` in a private terminal after installation, using the direct Neon DATABASE_URL for the same database as your deployment. This applies pending migrations and prompts for a new password twice without echoing it. Sign in at /login with username **scout**. There is one owner for this shared workspace. Members can register by invitation. Running setup again replaces the password and revokes all existing sessions. Never put this command in a build script.
+Run `npm run auth:setup` in a private terminal after installation, using the direct Neon DATABASE_URL for the same database as your deployment. This applies pending migrations and prompts for a new password twice without echoing it. Sign in at /login with username **scout**. Running setup again replaces only the scout password and revokes its sessions. Never put this command in a build script.
 
 Use HTTPS in production. On Vercel, set DATABASE_URL and provider keys, deploy the new code and remove the obsolete SCOUT_PASSWORD variable. Sign-in reads the database only. Sessions expire after 12 hours or on sign-out. Eight attempts in a 15-minute window temporarily block sign-in.
 
@@ -44,7 +44,7 @@ npm.cmd run worker
 
 Visit http://127.0.0.1:3000. Open Research History and select Results to see saved leads and discovery links. If the model rejects access during planning, Scout uses the category and location to search for candidates and checks the name, city and category against retrieved text. These candidates require manual review, stay below the qualification threshold and receive no automatic proposal. Check the OpenRouter key and free model availability to restore full analysis. Restart running processes after changing .env. Stop both before regenerating Prisma Client on Windows to release the engine file.
 
-For a production build run `npm run build` followed by `npm start` and keep the worker running under a process supervisor. The scripts bind the web server to loopback. Use a trusted TLS reverse proxy, enforce authenticated access and rate limits, and restrict direct access to the origin. This is one shared workspace. Every authenticated user can see and change the same leads and spend provider credits. The API loads the workspace history into memory, so use pagination and tenant isolation before opening it to larger teams.
+For a production build run `npm run build` followed by `npm start` and keep the worker running under a process supervisor. The scripts bind the web server to loopback. Use a trusted TLS reverse proxy, enforce authenticated access and rate limits, and restrict direct access to the origin. Provider accounts and billing remain shared. Set provider spending limits and restrict signup traffic at the hosting layer before opening access publicly.
 
 ## Lahore demo
 

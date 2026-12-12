@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
-import { hasSession } from "./session";
+import { currentUser } from "./session";
 import Workspace from "./workspace";
 export default async function Home() {
-  if (!(await hasSession().catch(() => false))) redirect("/login");
-  return <Workspace />;
+  const username = await currentUser().catch(() => null);
+  if (!username) redirect("/login");
+  return <Workspace key={username} username={username} />;
 }

@@ -22,8 +22,15 @@ async function passwordDigest(password: string) {
 export async function initializeOwner(password: string) {
   if (!password.trim() || password.length > 128)
     throw Error("Missing or invalid initial password.");
-  await db.owner.create({
-    data: { username: "scout", passwordHash: await passwordDigest(password) },
+  const passwordHash = await passwordDigest(password);
+  await db.owner.upsert({
+    where: { username: "scout" },
+    create: { username: "scout", passwordHash },
+    update: {},
+  });
+  await db.owner.updateMany({
+    where: { username: "scout", passwordHash: null },
+    data: { passwordHash },
   });
 }
 export async function setOwnerPassword(password: string) {
@@ -45,7 +52,7 @@ export async function login(username: string, password: string) {
   const now = new Date();
   const where = { username: username.toLowerCase() };
   const owner = await db.owner.findUnique({ where });
-  if (!owner) return { error: "Incorrect username or password." };
+  if (!owner?.passwordHash) return { error: "Incorrect username or password." };
   await db.owner.updateMany({
     where: {
       ...where,
@@ -96,35 +103,13 @@ export async function revoke(token: string) {
   await db.session.deleteMany({ where: { digest: digest(token) } });
 }
 
-export async function issueInvite(token?: string) {
-  if ((await sessionUsername(token)) !== "scout") return null;
-  const code = randomBytes(24).toString("hex");
-  await db.invitation.deleteMany({ where: { expiresAt: { lte: new Date() } } });
-  await db.invitation.create({
-    data: { digest: digest(code), expiresAt: new Date(Date.now() + 86400000) },
-  });
-  return code;
-}
-export async function register(
-  username: string,
-  password: string,
-  code: string,
-) {
+export async function register(username: string, password: string) {
   if (!/^[a-z0-9_-]{3,32}$/.test(username) || username === "scout")
-    return "Choose a different username with 3?32 letters, numbers, underscores or hyphens.";
+    return "Choose a different username with 3 to 32 letters, numbers, underscores or hyphens.";
   if (password.length < 12 || password.length > 128 || !password.trim())
-    return "Use a password with 12?128 characters.";
-  const invalid = "This invitation is invalid, expired or already used.";
-  const key = digest(code);
-  const invite = await db.invitation.findUnique({ where: { digest: key } });
-  if (!invite || invite.expiresAt.getTime() <= Date.now()) return invalid;
-  const passwordHash = await passwordDigest(password);
-  return db.$transaction(async (tx) => {
-    const claimed = await tx.invitation.deleteMany({
-      where: { digest: key, expiresAt: { gt: new Date() } },
-    });
-    if (!claimed.count) return invalid;
-    await tx.owner.create({ data: { username, passwordHash } });
-    return "";
+    return "Use a password with 12 to 128 characters.";
+  await db.owner.create({
+    data: { username, passwordHash: await passwordDigest(password) },
   });
+  return "";
 }

@@ -15,17 +15,16 @@ async function check(key) {
     await client.$queryRaw`SELECT 1`;
     console.log(key, "SELECT 1 passed");
     stage = "Job and Lead schema";
-    await client.job.findFirst();
+    await client.job.findFirst({ select: { id: true, ownerUsername: true } });
     await client.lead.findFirst();
-    stage = "Owner, Session and Invitation schema";
-    await client.invitation.findFirst({ select: { expiresAt: true } });
+    stage = "Owner and Session schema";
     const owner = await client.owner.findUnique({
       where: { username: "scout" },
-      select: { username: true },
+      select: { passwordHash: true },
     });
     await client.session.findFirst({ select: { expiresAt: true } });
     console.log(key, "Job, Lead, Owner and Session tables readable");
-    if (!owner && key === "DATABASE_URL") {
+    if (!owner?.passwordHash && key === "DATABASE_URL") {
       console.log("Create the Scout owner with npm run auth:setup.");
       process.exitCode = 3;
     }

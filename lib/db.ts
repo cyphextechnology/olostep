@@ -14,7 +14,10 @@ function connect() {
 }
 // A dev server can retain the pre-login Prisma instance across hot reloads.
 const cached = root.scoutClient;
-if (cached && (!cached.owner || !cached.session || !cached.invitation)) {
+if (
+  cached &&
+  (!cached.owner || !cached.session || !cached.job.fields.ownerUsername)
+) {
   delete root.scoutClient;
   void cached.$disconnect().catch(() => {});
 }

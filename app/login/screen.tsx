@@ -24,12 +24,12 @@ export default function LoginScreen({ signup = false }: { signup?: boolean }) {
           <h1>{signup ? "Create your account" : "Welcome back"}</h1>
           <p>
             {signup
-              ? "Join the shared Scout workspace with your invitation code."
+              ? "Start a private workspace for your leads and proposals."
               : "Sign in to your Scout workspace."}
           </p>
           <LoginForm signup={signup} />
           <p className="mt-5 text-center text-sm">
-            {signup ? "Already have an account? " : "Have an invitation? "}
+            {signup ? "Already have an account? " : "New to Scout? "}
             <a
               className="font-semibold text-emerald-700"
               href={signup ? "/login" : "/signup"}

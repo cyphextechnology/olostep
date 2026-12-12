@@ -1,5 +1,5 @@
 "use client";
-import InviteMember from "./invite-member";
+
 import { signOut } from "./actions";
 import { useState, useEffect, useCallback, useRef } from "react";
 import {
@@ -107,7 +107,7 @@ async function request(body?: object) {
   if (!res.ok) throw Error(result.error);
   return result;
 }
-export default function Home() {
+export default function Home({ username }: { username: string }) {
   const [view, setView] = useState(0),
     [dark, theme] = useState(false),
     [mobile, toggle] = useState(false),
@@ -138,6 +138,10 @@ export default function Home() {
     try {
       const data = await request();
       if (serial !== requestId.current) return;
+      if (data.username !== username) {
+        window.location.reload();
+        return;
+      }
       update(data.jobs);
       setMapsKey(data.mapsKey || "");
       settings(data.setup);
@@ -160,13 +164,20 @@ export default function Home() {
     } finally {
       load(false);
     }
-  }, []);
+  }, [username]);
   useEffect(() => {
     const timer = setTimeout(() => {
       theme(localStorage.theme === "dark");
       void refresh();
     }, 0);
-    return () => clearTimeout(timer);
+    const checkAccount = () => {
+      if (document.visibilityState === "visible") void refresh();
+    };
+    document.addEventListener("visibilitychange", checkAccount);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", checkAccount);
+    };
   }, [refresh]);
   useEffect(() => {
     if (jobs.some(active) || error) {
@@ -502,10 +513,10 @@ export default function Home() {
           </button>
         </form>
         <div className="account">
-          <span>CS</span>
+          <span>{username.slice(0, 2).toUpperCase()}</span>
           <div>
-            <strong>Cyphex Studio</strong>
-            <small>Agency workspace</small>
+            <strong className="block truncate max-w-32">{username}</strong>
+            <small>Private workspace</small>
           </div>
         </div>
       </aside>
@@ -1307,7 +1318,7 @@ export default function Home() {
                     provider keys, then run the commands in the README. Keep the
                     worker running alongside the web app.
                   </p>
-                  <InviteMember />
+
                   <code>
                     npx prisma migrate deploy
                     <br />

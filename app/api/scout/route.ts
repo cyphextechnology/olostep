@@ -1,4 +1,4 @@
-import { hasSession } from "../../session";
+import { currentUser } from "../../session";
 import { summary, locationError } from "../../../lib/locations";
 import { databaseMessage, db, missing } from "../../../lib/db";
 import {
@@ -19,12 +19,12 @@ import { after } from "next/server";
 import { processNext } from "../../../lib/queue";
 import { candidateName } from "../../../lib/fallback";
 const pool = globalThis as typeof globalThis & { scoutRunners?: number };
-function schedule() {
+function schedule(ownerUsername: string) {
   if ((pool.scoutRunners ?? 0) >= 2) return;
   pool.scoutRunners = (pool.scoutRunners ?? 0) + 1;
   after(async () => {
     try {
-      while (await processNext()) {
+      while (await processNext(ownerUsername)) {
         /* Drain jobs using the same atomic claim as the standalone worker. */
       }
     } catch (e) {
@@ -38,20 +38,21 @@ const error = (message: string, status = 400) =>
   Response.json({ error: message }, { status });
 async function guard() {
   try {
-    return (await hasSession()) ? null : error("Sign in to Scout.", 401);
+    return (await currentUser()) || error("Sign in to Scout.", 401);
   } catch {
     return error("Sign-in database unavailable.", 503);
   }
 }
 export async function GET() {
-  const denied = await guard();
-  if (denied) return denied;
+  const ownerUsername = await guard();
+  if (typeof ownerUsername !== "string") return ownerUsername;
   const setup = missing();
   const mapsKey = process.env.GOOGLE_MAPS_BROWSER_KEY || "";
   if (setup.includes("DATABASE_URL"))
     return Response.json({ jobs: [], setup, mapsKey });
   try {
     const jobs = await db.job.findMany({
+      where: { ownerUsername },
       orderBy: { createdAt: "desc" },
       include: { leads: { orderBy: { score: "desc" } } },
     });
@@ -61,7 +62,7 @@ export async function GET() {
           lead.name = candidateName(lead.name) || lead.name;
       }
     return Response.json(
-      { jobs, setup, mapsKey },
+      { jobs, setup, mapsKey, username: ownerUsername },
       { headers: { "Cache-Control": "private, no-store" } },
     );
   } catch (cause) {
@@ -97,8 +98,8 @@ const action = z.discriminatedUnion("action", [
   }),
 ]);
 export async function POST(req: Request) {
-  const denied = await guard();
-  if (denied) return denied;
+  const ownerUsername = await guard();
+  if (typeof ownerUsername !== "string") return ownerUsername;
   if (
     req.headers.get("sec-fetch-site") === "cross-site" ||
     !req.headers.get("content-type")?.startsWith("application/json")
@@ -145,7 +146,7 @@ export async function POST(req: Request) {
           "Configure " + required.join(", ") + " in .env and restart Scout.",
         );
       if (a.action === "resume") {
-        schedule();
+        schedule(ownerUsername);
         return Response.json({ ok: true });
       }
       if (a.action === "start") {
@@ -162,20 +163,26 @@ export async function POST(req: Request) {
           return error(
             "Enter a category and location and select Google Search or Google Maps.",
           );
-        const job = await db.job.create({ data: { input } });
-        schedule();
+        const job = await db.job.create({ data: { input, ownerUsername } });
+        schedule(ownerUsername);
         return Response.json(job);
       }
       await db.job.update({
-        where: { id: a.id, status: { in: ["Failed", "Partial"] } },
+        where: {
+          id: a.id,
+          ownerUsername,
+          status: { in: ["Failed", "Partial"] },
+        },
         data: { status: "Queued", stage: "Waiting for worker" },
       });
-      schedule();
+      schedule(ownerUsername);
     } else if (a.action === "monitor" || a.action === "answer") {
-      const lead = await db.lead.findUniqueOrThrow({ where: { id: a.id } });
+      const lead = await db.lead.findUniqueOrThrow({
+        where: { id: a.id, job: { ownerUsername } },
+      });
       const agent = researchAgent(async (cost) => {
         await db.job.update({
-          where: { id: lead.jobId },
+          where: { id: lead.jobId, ownerUsername },
           data: { credits: { increment: cost } },
         });
       });
@@ -198,7 +205,11 @@ export async function POST(req: Request) {
       }
       try {
         const saved = await db.lead.updateMany({
-          where: { id: lead.id, report: { equals: original } },
+          where: {
+            id: lead.id,
+            job: { ownerUsername },
+            report: { equals: original },
+          },
           data: { report },
         });
         if (!saved.count)
@@ -224,18 +235,22 @@ export async function POST(req: Request) {
         throw cause;
       }
     } else if (a.action === "draft") {
-      const lead = await db.lead.findUniqueOrThrow({ where: { id: a.id } });
+      const lead = await db.lead.findUniqueOrThrow({
+        where: { id: a.id, job: { ownerUsername } },
+      });
       return Response.json({
         proposal: await propose(lead.name, lead.report as Report, a.language),
       });
     } else
       await db.lead.update({
-        where: { id: a.id },
+        where: { id: a.id, job: { ownerUsername } },
         data:
           a.action === "phase" ? { phase: a.phase } : { proposal: a.proposal },
       });
     return Response.json({ ok: true });
   } catch (e) {
+    if ((e as { code?: string })?.code === "P2025")
+      return error("Record not found.", 404);
     return error(
       e instanceof ProviderError
         ? e.message

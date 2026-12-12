@@ -3,7 +3,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db, databaseMessage } from "../lib/db";
-import { register, issueInvite, login, lifetime, revoke } from "../lib/auth";
+import { register, login, lifetime, revoke } from "../lib/auth";
 import { cookieName } from "./session";
 export async function signIn(_state: string, form: FormData) {
   const input = z
@@ -65,41 +65,23 @@ export async function signOut() {
   redirect("/login");
 }
 
-export async function inviteMember() {
-  try {
-    const code = await issueInvite((await cookies()).get(cookieName)?.value);
-    return code
-      ? { code }
-      : { error: "Only the workspace owner can invite members." };
-  } catch {
-    return {
-      error:
-        "Invitations unavailable. Check the database and run npm run auth:init.",
-    };
-  }
-}
 export async function signUp(_state: string, form: FormData) {
   const data = z
     .object({
       username: z.string().trim().toLowerCase().max(32),
       password: z.string().max(128),
-      invite: z
-        .string()
-        .trim()
-        .regex(/^[a-f0-9]{48}$/),
     })
     .safeParse(Object.fromEntries(form));
-  if (!data.success)
-    return "Enter your username, password and the invitation code from your workspace owner.";
-  const { username, password, invite } = data.data;
+  if (!data.success) return "Enter a username and password.";
+  const { username, password } = data.data;
   if (password !== form.get("confirm")) return "Passwords do not match.";
   try {
-    const error = await register(username, password, invite);
+    const error = await register(username, password);
     if (error) return error;
   } catch (e) {
     if ((e as { code?: string }).code === "P2002")
       return "That username is already in use.";
-    return "Registration unavailable. Ask the owner to check database setup.";
+    return "Registration unavailable. Please try again later.";
   }
   return signIn("", form);
 }

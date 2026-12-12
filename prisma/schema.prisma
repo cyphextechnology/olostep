@@ -7,6 +7,8 @@ datasource db {
 }
 model Job {
  id String @id @default(cuid())
+ ownerUsername String
+ owner Owner @relation(fields:[ownerUsername],references:[username],onDelete:Restrict)
  input Json
  status String @default("Queued")
  stage String @default("Waiting for worker")
@@ -15,6 +17,7 @@ model Job {
  credits Float @default(0)
  attempts Int @default(0)
  leads Lead[]
+ @@index([ownerUsername,createdAt])
  @@index([status,createdAt])
 }
 model Lead {
@@ -34,7 +37,8 @@ model Lead {
 
 model Owner {
   username String @id
-  passwordHash String
+  passwordHash String?
+  jobs Job[]
   attempts Int @default(0)
   windowStart DateTime @default(now())
   sessions Session[]
@@ -46,9 +50,4 @@ model Session {
   owner Owner @relation(fields:[username],references:[username],onDelete:Cascade)
   expiresAt DateTime
   @@index([expiresAt])
-}
-
-model Invitation {
-  digest String @id
-  expiresAt DateTime
 }
