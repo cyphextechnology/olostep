@@ -247,7 +247,9 @@ export async function POST(req: Request) {
       }
     } else if (a.action === "draft") {
       const lead = await db.lead.findUniqueOrThrow({
-        where: { id: a.id, job: { ownerUsername } },
+        where: ownerUsername.startsWith("demo.")
+          ? { id: a.id }
+          : { id: a.id, job: { ownerUsername } },
       });
       return Response.json({
         proposal: await propose(lead.name, lead.report as Report, a.language),

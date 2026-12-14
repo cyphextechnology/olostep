@@ -133,6 +133,9 @@ export default function Home({ username }: { username: string }) {
     [filter, refine] = useState("All leads"),
     [draft, write] = useState(""),
     [language, lang] = useState("English");
+  const draftRequest = useRef(0);
+  const [drafting, setDrafting] = useState(false);
+  const [draftError, setDraftError] = useState("");
   const requestId = useRef(0);
   const refresh = useCallback(async () => {
     const serial = ++requestId.current;
@@ -203,6 +206,13 @@ export default function Home({ username }: { username: string }) {
   const shared = !!lead && otherLeads.includes(lead);
   const qualified = leads.filter((l) => l.score >= 65);
   function go(i: number) {
+    draftRequest.current++;
+    setDrafting(false);
+    setDraftError("");
+    if (i === 3 && !lead && leads.length) {
+      select(leads[0].id);
+      write(leads[0].proposal);
+    }
     setView(i);
     toggle(false);
     notify("");
@@ -387,13 +397,32 @@ export default function Home({ username }: { username: string }) {
       </B>
     </div>
   );
+  async function generateProposal() {
+    if (!lead || drafting) return;
+    const serial = ++draftRequest.current;
+    setDrafting(true);
+    setDraftError("");
+    try {
+      const result = await request({ action: "draft", id: lead.id, language });
+      if (serial === draftRequest.current) write(result.proposal);
+    } catch (e) {
+      if (serial === draftRequest.current)
+        setDraftError(
+          e instanceof Error
+            ? e.message
+            : "Could not generate a proposal. Try again.",
+        );
+    } finally {
+      if (serial === draftRequest.current) setDrafting(false);
+    }
+  }
   const editor = lead && (
     <section className="card stack">
-      <div className="row">
+      <div className="row flex-wrap">
         <h2>Business proposal</h2>
         <div className="flex gap-2">
           <select
-            disabled={shared}
+            disabled={drafting}
             aria-label="Language"
             value={language}
             onChange={(e) => lang(e.target.value)}
@@ -401,23 +430,33 @@ export default function Home({ username }: { username: string }) {
             <option>English</option>
             <option>Urdu</option>
           </select>
-          <B
-            disabled={shared || busy || lead.report.confidence === "Low"}
-            onClick={() =>
-              act({ action: "draft", id: lead.id, language }, (v) =>
-                write(v.proposal),
-              )
-            }
-          >
+          <B disabled={drafting || busy} onClick={generateProposal}>
             <Sparkles />
-            {busy ? "Working…" : "Generate"}
+            {drafting ? "Generating..." : "Generate proposal"}
           </B>
         </div>
       </div>
-      {lead.report.confidence === "Low" && (
-        <p>AI drafting needs a confirmed or potential finding.</p>
+      {draftError && (
+        <div role="alert" className="alert">
+          {draftError}
+        </div>
+      )}
+      {!lead.report.findings.some(
+        (f) => f.status === "Confirmed" || f.status === "Potential",
+      ) && (
+        <small>
+          Without a supported finding, Scout will ask about the business&apos;s
+          needs in an introductory proposal.
+        </small>
+      )}
+      {shared && (
+        <small>
+          You can edit, copy or download this draft. The original stays
+          unchanged.
+        </small>
       )}
       <textarea
+        readOnly={drafting}
         aria-label="Proposal"
         dir="auto"
         rows={14}
@@ -428,7 +467,7 @@ export default function Home({ username }: { username: string }) {
       />
       <div className="flex flex-wrap gap-2">
         <B
-          disabled={shared || busy || !draft.trim()}
+          disabled={shared || drafting || busy || !draft.trim()}
           onClick={() =>
             act({ action: "save", id: lead.id, proposal: draft }, () =>
               notify("Proposal saved"),
@@ -1207,11 +1246,7 @@ export default function Home({ username }: { username: string }) {
                   <section className="card stack">
                     <div className="row">
                       <h2>{lead.name}</h2>
-                      {shared && (
-                        <small>
-                          Saved by another account. View and download only.
-                        </small>
-                      )}
+                      {shared && <small>Saved by another account.</small>}
                       <select
                         disabled={shared}
                         aria-label="Pipeline stage"

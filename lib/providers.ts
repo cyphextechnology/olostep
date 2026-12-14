@@ -222,10 +222,13 @@ export async function inspect(input: Brief, pages: Page[]) {
   return { name: data.name, report: assess(data, pages) };
 }
 export async function propose(name: string, report: Report, language: string) {
-  const findings = report.findings.filter((f) => f.status !== "Unknown");
-  if (!findings.length) throw new ProviderError("No supported opportunity");
+  const findings = report.findings.filter(
+    (f) => f.status === "Confirmed" || f.status === "Potential",
+  );
   const result = await llm(
-    'Write a concise professional proposal in requested language. Output {"proposal":string} as plain text with business name, personalized greeting, observed opportunity (hedge hypotheses), practical solution, possible benefit without guarantees and a call to schedule a discussion. Use only supplied facts, no placeholders or invented sender.',
+    !findings.length
+      ? 'Write a professional introductory proposal in the requested language. Output {"proposal":string}. Address the named business. Ask about its current priorities, offer a relevant service as an option and invite a short discussion. No verified opportunity is available. Never claim observations, deficiencies or results. No placeholders or invented sender.'
+      : 'Write a concise professional proposal in requested language. Output {"proposal":string} as plain text with business name, personalized greeting, observed opportunity (hedge hypotheses), practical solution, possible benefit without guarantees and a call to schedule a discussion. Use only supplied facts, no placeholders or invented sender.',
     {
       name,
       findings,
